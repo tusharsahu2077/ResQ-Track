@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CareTrack - Health Appointment Reminder Service</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="site-header">
+    <div class="container header-content">
+      <div>
+        <h1 class="app-title">CareTrack</h1>
+        <p class="app-subtitle">Health Appointment Reminder &amp; Organizer</p>
+      </div>
+      <div class="header-actions">
+        <button id="notifyBtn" class="btn btn-outline" type="button">
+          Enable Alerts
+        </button>
+        <button id="openAddModalBtn" class="btn btn-primary" type="button">
+          + New Appointment
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Active Reminder Banner (shown when a reminder is due soon) -->
+    <section id="reminderBanner" class="reminder-banner hidden" aria-live="polite">
+      <div class="reminder-banner-text">
+        <strong>Upcoming Reminder:</strong>
+        <span id="reminderBannerMsg"></span>
+      </div>
+      <button id="dismissBannerBtn" class="btn btn-small btn-outline" type="button">
+        Dismiss
+      </button>
+    </section>
+
+    <!-- Quick Summary Cards -->
+    <section class="summary-grid" aria-label="Appointment summary">
+      <div class="summary-card">
+        <span class="summary-label">Upcoming</span>
+        <strong id="statUpcoming" class="summary-value">0</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Needs Confirmation</span>
+        <strong id="statPending" class="summary-value">0</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Active Providers</span>
+        <strong id="statProviders" class="summary-value">0</strong>
+      </div>
+      <div class="summary-card">
+        <span class="summary-label">Completed / Past</span>
+        <strong id="statHistory" class="summary-value">0</strong>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" aria-label="Main views">
+      <button class="tab-btn active" data-tab="appointments" type="button">Appointments</button>
+      <button class="tab-btn" data-tab="calendar" type="button">Calendar View</button>
+      <button class="tab-btn" data-tab="providers" type="button">Providers</button>
+      <button class="tab-btn" data-tab="history" type="button">History</button>
+    </nav>
+
+    <!-- TAB 1: UPCOMING APPOINTMENTS -->
+    <section id="tab-appointments" class="tab-panel active">
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <input
+            type="text"
+            id="searchInput"
+            class="input"
+            placeholder="Search appointment or provider..."
+          />
+          <select id="filterProvider" class="input">
+            <option value="all">All Providers</option>
+          </select>
+          <select id="filterStatus" class="input">
+            <option value="all">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="appointmentsList" class="card-list"></div>
+    </section>
+
+    <!-- TAB 2: CALENDAR VIEW -->
+    <section id="tab-calendar" class="tab-panel">
+      <div class="calendar-wrapper">
+        <div class="calendar-header">
+          <button id="prevMonthBtn" class="btn btn-outline btn-small" type="button">&larr; Prev</button>
+          <h2 id="calendarMonthLabel" class="calendar-title">Month Year</h2>
+          <div class="calendar-nav-right">
+            <button id="todayBtn" class="btn btn-outline btn-small" type="button">Today</button>
+            <button id="nextMonthBtn" class="btn btn-outline btn-small" type="button">Next &rarr;</button>
+          </div>
+        </div>
+
+        <div class="calendar-weekdays">
+          <div>Sun</div>
+          <div>Mon</div>
+          <div>Tue</div>
+          <div>Wed</div>
+          <div>Thu</div>
+          <div>Fri</div>
+          <div>Sat</div>
+        </div>
+
+        <div id="calendarGrid" class="calendar-grid"></div>
+      </div>
+
+      <div class="selected-day-box">
+        <h3 id="selectedDateHeading">Select a date to view appointments</h3>
+        <div id="selectedDateList" class="card-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PROVIDERS -->
+    <section id="tab-providers" class="tab-panel">
+      <div class="panel-box">
+        <h3>Add a Healthcare Provider</h3>
+        <form id="providerForm" class="inline-form">
+          <input type="text" id="provName" class="input" placeholder="Doctor / Clinic Name (e.g. Dr. Sarah Lee)" required />
+          <input type="text" id="provSpecialty" class="input" placeholder="Specialty (e.g. Dentist)" required />
+          <input type="text" id="provPhone" class="input" placeholder="Phone (optional)" />
+          <input type="text" id="provLocation" class="input" placeholder="Clinic / Location (optional)" />
+          <button class="btn btn-primary" type="submit">Add Provider</button>
+        </form>
+      </div>
+
+      <div id="providersList" class="providers-grid"></div>
+    </section>
+
+    <!-- TAB 4: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="toolbar">
+        <div class="toolbar-filters">
+          <select id="historyFilterStatus" class="input">
+            <option value="all">All Past Entries</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+            <option value="Missed">Past Unconfirmed</option>
+          </select>
+          <select id="historyFilterProvider" class="input">
+            <option value="all">All Providers</option>
+          </select>
+        </div>
+        <button id="resetDemoBtn" class="btn btn-outline btn-small" type="button">
+          Reset Sample Data
+        </button>
+      </div>
+
+      <div id="historyList" class="card-list"></div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT APPOINTMENT MODAL -->
+  <div id="appointmentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modalTitle">New Appointment</h2>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="appointmentForm" class="modal-form">
+        <input type="hidden" id="apptId" />
+
+        <label class="field">
+          <span>Appointment Title *</span>
+          <input type="text" id="apptTitle" class="input" placeholder="e.g. Annual Dental Checkup" required />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Provider *</span>
+            <select id="apptProvider" class="input" required></select>
+          </label>
+
+          <label class="field">
+            <span>Confirmation Status</span>
+            <select id="apptStatus" class="input">
+              <option value="Pending">Pending Confirmation</option>
+              <option value="Confirmed">Confirmed</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Date *</span>
+            <input type="date" id="apptDate" class="input" required />
+          </label>
+
+          <label class="field">
+            <span>Time *</span>
+            <input type="time" id="apptTime" class="input" required />
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Reminder Before Appointment</span>
+            <select id="apptReminder" class="input">
+              <option value="0">No reminder</option>
+              <option value="15">15 minutes before</option>
+              <option value="30">30 minutes before</option>
+              <option value="60" selected>1 hour before</option>
+              <option value="120">2 hours before</option>
+              <option value="1440">1 day before</option>
+              <option value="2880">2 days before</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Recurring Option</span>
+            <select id="apptRecurring" class="input">
+              <option value="None">One-time (No repeat)</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Biweekly">Every 2 Weeks</option>
+              <option value="Monthly">Monthly</option>
+              <option value="Quarterly">Every 3 Months</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notes (Preparation, Room, Questions)</span>
+          <textarea id="apptNotes" class="input" rows="2" placeholder="Optional notes..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button id="cancelFormBtn" class="btn btn-outline" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Appointment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CANCELLATION NOTE MODAL -->
+  <div id="cancelModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="cancelModalTitle">
+    <div class="modal-box modal-small">
+      <div class="modal-header">
+        <h2 id="cancelModalTitle">Cancel Appointment</h2>
+        <button id="closeCancelModalBtn" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="cancelForm" class="modal-form">
+        <input type="hidden" id="cancelApptId" />
+        <p class="helper-text">
+          Please enter a reason or note for cancelling this appointment. It will be saved in your History.
+        </p>
+        <label class="field">
+          <span>Cancellation Notes *</span>
+          <textarea
+            id="cancelNoteInput"
+            class="input"
+            rows="3"
+            placeholder="e.g. Rescheduled by clinic, conflict with work..."
+            required
+          ></textarea>
+        </label>
+        <div class="modal-footer">
+          <button id="abortCancelBtn" class="btn btn-outline" type="button">Keep Appointment</button>
+          <button class="btn btn-danger" type="submit">Confirm Cancellation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>CareTrack &mdash; Simple Health Appointment Reminder Service (Data saved locally in your browser)</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
